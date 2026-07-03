@@ -35,6 +35,7 @@ interface HUDProps {
   weatherIntensity: number;
   isMobile: boolean;
   healthDrainMultiplier: number;
+  onAddMillionTest: () => void;
 }
 
 function MetricBar({ label, value, max, color, icon, warn }: {
@@ -44,7 +45,7 @@ function MetricBar({ label, value, max, color, icon, warn }: {
   return (
     <div className="mb-1">
       <div className="flex items-center justify-between mb-1">
-        <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "8px", color: warn ? CW.orange : CW.cream }}>
+        <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "9px", color: warn ? CW.orange : CW.cream }}>
           {icon} {label}
         </span>
         <span style={{ fontFamily: "'VT323', monospace", fontSize: "15px", color: warn ? CW.orange : CW.cream }}>
@@ -64,7 +65,7 @@ function MetricBar({ label, value, max, color, icon, warn }: {
 function FilterBadge({ hasFilter, contaminated }: { hasFilter: boolean; contaminated: boolean }) {
   const bg = hasFilter ? "rgba(0,51,102,0.62)" : contaminated ? "rgba(191,108,70,0.65)" : "rgba(26,26,26,0.65)";
   const border = hasFilter ? CW.blue : contaminated ? CW.orange : CW.navy;
-  const label = hasFilter ? "🔵 FILTER: ON" : contaminated ? "☠ DIRTY WATER" : "🔵 FILTER: NONE";
+  const label = hasFilter ? "🔵 FILTER: ON" : contaminated ? "☠ CONTAMINATED: CLEAN AT VILLAGE" : "🔵 FILTER: NONE";
   const textColor = hasFilter ? CW.blue : contaminated ? CW.peach : CW.gray;
   return (
     <div style={{
@@ -72,7 +73,7 @@ function FilterBadge({ hasFilter, contaminated }: { hasFilter: boolean; contamin
       padding: "3px 7px", marginTop: "6px",
       display: "flex", alignItems: "center", gap: "6px",
     }}>
-      <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "6px", color: textColor }}>
+      <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: textColor }}>
         {label}
       </span>
     </div>
@@ -94,7 +95,7 @@ function WeatherBadge({ weather, intensity }: { weather: WeatherState; intensity
         boxShadow: isRain ? `0 0 10px rgba(119,168,187,${alpha * 0.5})` : `0 0 10px rgba(255,201,7,${alpha * 0.5})`,
       }}>
         <span style={{ fontSize: "14px" }}>{isRain ? "⛈" : "☀"}</span>
-        <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "6px", color: isRain ? CW.blue : CW.yellow }}>
+        <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: isRain ? CW.blue : CW.yellow }}>
           {isRain ? "RAIN — WELLS FILL" : "DROUGHT — WELLS DRY"}
         </span>
         <div style={{ marginLeft: "auto", width: "36px", height: "5px", background: CW.black, border: `1px solid ${CW.navy}`, overflow: "hidden" }}>
@@ -112,6 +113,7 @@ export function GameHUD({
   weather, weatherIntensity,
   isMobile,
   healthDrainMultiplier,
+  onAddMillionTest,
 }: HUDProps) {
   const hourDisplay = Math.floor(timeOfDay * 24);
   const ampm = hourDisplay >= 12 ? "PM" : "AM";
@@ -119,19 +121,19 @@ export function GameHUD({
   const displayMoney = moneyRaised.toFixed(2);
   const displayRate = donationRate.toFixed(2);
   const canBuildWell = moneyRaised >= wellCost;
-  const panelBg = "rgba(26,26,26,0.50)";
+  const panelBg = "rgba(26,26,26,0.15)";
 
   return (
     <div
       className="absolute top-0 left-0 right-0 z-10 flex items-start justify-between p-3 pointer-events-none"
-      style={{ background: isMobile ? "transparent" : "linear-gradient(to bottom, rgba(10,6,2,0.6) 0%, transparent 100%)" }}
+      style={{ background: "transparent" }}
     >
       {/* Left: Metrics panel */}
       <div className="pointer-events-auto" style={{
         background: panelBg, border: `2px solid ${CW.navy}`,
-          borderRadius: "4px", padding: isMobile ? "7px 8px" : "9px 12px", minWidth: isMobile ? "152px" : "152px",
+          borderRadius: "4px", padding: isMobile ? "7px 8px" : "9px 12px", minWidth: isMobile ? "152px" : "168px",
         boxShadow: "0 0 16px rgba(0,0,0,0.6)",
-          maxWidth: "152px",
+          maxWidth: isMobile ? "152px" : "168px",
           position: isMobile ? "absolute" : "static",
           left: isMobile ? "8px" : "auto",
           top: isMobile ? "calc(env(safe-area-inset-top, 0px) + 8px)" : "auto",
@@ -146,7 +148,7 @@ export function GameHUD({
         <FilterBadge hasFilter={hasFilter} contaminated={bucketContaminated && !hasFilter} />
         {bucketContaminated && !hasFilter && (
           <div style={{ marginTop: "6px", textAlign: "center" }}>
-            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "6px", color: CW.orange }}>
+            <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: CW.orange }}>
               HEALTH DRAIN x{healthDrainMultiplier}
             </span>
           </div>
@@ -157,13 +159,13 @@ export function GameHUD({
           {/* Money */}
           <div className="flex justify-between items-end mb-1">
             <div>
-              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "6px", color: CW.gray }}>💰 FUNDS</div>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: CW.gray }}>💰 FUNDS</div>
                 <div style={{ fontFamily: "'VT323', monospace", fontSize: isMobile ? "20px" : "24px", color: CW.yellow, lineHeight: 1 }}>
                 ${displayMoney}
               </div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "6px", color: CW.gray }}>DONATIONS/DAY</div>
+              <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: CW.gray }}>DONATIONS/DAY</div>
                 <div style={{ fontFamily: "'VT323', monospace", fontSize: isMobile ? "15px" : "18px", color: CW.blue, lineHeight: 1 }}>
                 +${displayRate}
               </div>
@@ -171,7 +173,7 @@ export function GameHUD({
           </div>
           {/* Population */}
           <div>
-            <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "6px", color: CW.gray }}>🏘 POPULATION</div>
+            <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: CW.gray }}>🏘 POPULATION</div>
               <div style={{ fontFamily: "'VT323', monospace", fontSize: isMobile ? "18px" : "22px", color: CW.peach }}>{population}</div>
           </div>
         </div>
@@ -199,7 +201,7 @@ export function GameHUD({
         </div>
         {/* Donation ticker */}
         <div style={{ marginTop: "8px", borderTop: `1px solid ${CW.navy}`, paddingTop: "6px" }}>
-          <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "6px", color: CW.gray }}>EARNINGS RATE</div>
+          <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: CW.gray }}>EARNINGS RATE</div>
           <div style={{ fontFamily: "'VT323', monospace", fontSize: "14px", color: CW.blue }}>
             ${(donationRate / DAY_DURATION).toFixed(4)}/sec
           </div>
@@ -224,16 +226,6 @@ export function GameHUD({
               RESTART
             </button>
           )}
-          {!gameOver && isMobile && (
-            <button onClick={onNewDay} style={{
-              width: "100%",
-              fontFamily: "'Press Start 2P', monospace", fontSize: "6px",
-              background: CW.navy, color: CW.blue, border: `2px solid ${CW.blue}`,
-              borderRadius: "2px", padding: "7px 0", cursor: "pointer",
-            }}>
-              NEW DAY
-            </button>
-          )}
           <button onClick={onResetGame} style={{
             width: "100%",
             fontFamily: "'Press Start 2P', monospace", fontSize: "6px",
@@ -242,6 +234,16 @@ export function GameHUD({
           }}>
             RESET
           </button>
+          {!gameOver && (
+            <button onClick={onAddMillionTest} style={{
+              width: "100%",
+              fontFamily: "'Press Start 2P', monospace", fontSize: "6px",
+              background: "#102A10", color: "#A8F3C8", border: "2px solid #3FAF68",
+              borderRadius: "2px", padding: isMobile ? "7px 0" : "6px 0", cursor: "pointer",
+            }}>
+              TEST +$1M
+            </button>
+          )}
         </div>
       </div>
 
@@ -281,12 +283,6 @@ export function GameHUD({
                 Buy Filter to purify
               </div>
             </div>
-            <button onClick={onNewDay} style={{
-              marginTop: "8px",
-              fontFamily: "'Press Start 2P', monospace", fontSize: "7px",
-              background: CW.navy, color: CW.blue, border: `2px solid ${CW.blue}`,
-              borderRadius: "2px", padding: "6px 10px", cursor: "pointer",
-            }}>NEW DAY</button>
           </div>
         )}
       </div>
