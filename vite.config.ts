@@ -16,9 +16,14 @@ function figmaAssetResolver() {
   }
 }
 
+// GitHub Actions sets GITHUB_REPOSITORY to "owner/repo". Use the actual repo
+// name so GitHub Pages base path is always correct, even for forks/copies
+// (e.g. Water-Source2) without needing manual edits.
+const repoName = process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'Water-Source'
+
 export default defineConfig(({ command }) => ({
-  // GitHub Pages serves this project from /Water-Source/ in production.
-  base: command === 'build' ? '/Water-Source/' : '/',
+  // GitHub Pages serves this project from /<repoName>/ in production.
+  base: command === 'build' ? `/${repoName}/` : '/',
   server: {
     // Bind all interfaces so the dev server works reliably in Codespaces.
     host: true,
