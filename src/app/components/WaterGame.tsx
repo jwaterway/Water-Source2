@@ -57,12 +57,14 @@ const SFX_BASE = `${import.meta.env.BASE_URL}sfx/`;
 const SFX_DROUGHT_WIND = `${SFX_BASE}dragon-studio-eerie-wind-478386.mp3`;
 const SFX_RAIN_THUNDER = `${SFX_BASE}freesound_community-thunder-during-rainstorm-1-72024.mp3`;
 const SFX_WELL_FILL = `${SFX_BASE}a_a2005-flowing-water-345171.wav`;
+const SFX_SURFACE_WATER = `${SFX_BASE}a_a2005-flowing-water-345171.wav`;
 const SFX_CLEAN_DELIVERY = `${SFX_BASE}universfield-water-splash-02-352021.mp3`;
 const SFX_CLEAN_CELEBRATION = `${SFX_BASE}yay-6120.mp3`;
 const SFX_WIN_CROWD = `${SFX_BASE}storegraphic-crowd-cheers-314921.mp3`;
 const SFX_DIRTY_HOOK = `${SFX_BASE}warp3.wav`;
 const SFX_DIRTY_DELIVERY = `${SFX_BASE}freesound_community-dirt-pound-107984.mp3`;
 const SFX_BG_MUSIC = `${SFX_BASE}freesound_community-slow-ethereal-sequencer-music-fragment-50247.mp3`;
+const SFX_UI_POP = `${SFX_BASE}oxidvideos-soft-pop-sfx-433612.mp3`;
 const WIN_MILESTONE_DOLLARS = 1_000_000;
 
 const CW = {
@@ -961,17 +963,21 @@ export function WaterGame() {
   const droughtLoopRef = useRef<HTMLAudioElement | null>(null);
   const rainLoopRef = useRef<HTMLAudioElement | null>(null);
   const cleanWellLoopRef = useRef<HTMLAudioElement | null>(null);
+  const surfaceWaterLoopRef = useRef<HTMLAudioElement | null>(null);
   const cleanDeliveryRef = useRef<HTMLAudioElement | null>(null);
   const celebrationRef = useRef<HTMLAudioElement | null>(null);
   const winCrowdRef = useRef<HTMLAudioElement | null>(null);
   const dirtyHookRef = useRef<HTMLAudioElement | null>(null);
   const dirtyDeliveryRef = useRef<HTMLAudioElement | null>(null);
   const bgMusicRef = useRef<HTMLAudioElement | null>(null);
+  const uiPopRef = useRef<HTMLAudioElement | null>(null);
   const prevWeatherRef = useRef<WeatherState>("clear");
   const prevGameOverRef = useRef(false);
   const prevWonRef = useRef(false);
   const wasCollectingCleanWellRef = useRef(false);
+  const wasCollectingSurfaceWaterRef = useRef(false);
   const wasCollectingDirtyRef = useRef(false);
+  const difficultySelectedRef = useRef(false);
   const audioUnlockedRef = useRef(false);
   const totalGoodWaterCollectedRef = useRef(0);
   const totalBadWaterCollectedRef = useRef(0);
@@ -996,6 +1002,11 @@ export function WaterGame() {
     winElapsed: 0,
   });
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const [difficultySelected, setDifficultySelected] = useState(false);
+  const [hoveredDifficulty, setHoveredDifficulty] = useState<Difficulty | null>(null);
+  const [pressedDifficulty, setPressedDifficulty] = useState<Difficulty | null>(null);
+  const [startGameHovered, setStartGameHovered] = useState(false);
+  const [startGamePressed, setStartGamePressed] = useState(false);
   const [showInstructions, setShowInstructions] = useState(true);
   const [shopOpen, setShopOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -1089,12 +1100,14 @@ export function WaterGame() {
       droughtLoopRef.current,
       rainLoopRef.current,
       cleanWellLoopRef.current,
+      surfaceWaterLoopRef.current,
       cleanDeliveryRef.current,
       celebrationRef.current,
       winCrowdRef.current,
       dirtyHookRef.current,
       dirtyDeliveryRef.current,
       bgMusicRef.current,
+      uiPopRef.current,
     ].filter((a): a is HTMLAudioElement => a !== null);
 
     // Prime all audio elements inside a user gesture so later programmatic play works on mobile.
@@ -1132,6 +1145,9 @@ export function WaterGame() {
     if (activeSource && activeSource.type === "well" && !activeSource.contaminated) {
       safePlay(cleanWellLoopRef.current);
     }
+    if (activeSource && (activeSource.type === "river" || activeSource.type === "puddle")) {
+      safePlay(surfaceWaterLoopRef.current);
+    }
   }, [safePlay]);
 
   useEffect(() => {
@@ -1147,11 +1163,15 @@ export function WaterGame() {
     cleanWell.loop = true;
     cleanWell.volume = 0.35;
 
+    const surfaceWater = new Audio(SFX_SURFACE_WATER);
+    surfaceWater.loop = true;
+    surfaceWater.volume = 0.28;
+
     const cleanDelivery = new Audio(SFX_CLEAN_DELIVERY);
-    cleanDelivery.volume = 0.6;
+    cleanDelivery.volume = 0.39;
 
     const celebration = new Audio(SFX_CLEAN_CELEBRATION);
-    celebration.volume = 0.7;
+    celebration.volume = 0.3675;
 
     const winCrowd = new Audio(SFX_WIN_CROWD);
     winCrowd.volume = 0.9;
@@ -1161,27 +1181,32 @@ export function WaterGame() {
     };
 
     const dirtyHook = new Audio(SFX_DIRTY_HOOK);
-    dirtyHook.volume = 0.65;
+    dirtyHook.volume = 0.34125;
 
     const dirtyDelivery = new Audio(SFX_DIRTY_DELIVERY);
-    dirtyDelivery.volume = 0.65;
+    dirtyDelivery.volume = 0.34125;
 
     const bgMusic = new Audio(SFX_BG_MUSIC);
     bgMusic.loop = true;
     bgMusic.volume = 0.24;
 
+    const uiPop = new Audio(SFX_UI_POP);
+    uiPop.volume = 0.45;
+
     droughtLoopRef.current = drought;
     rainLoopRef.current = rain;
     cleanWellLoopRef.current = cleanWell;
+    surfaceWaterLoopRef.current = surfaceWater;
     cleanDeliveryRef.current = cleanDelivery;
     celebrationRef.current = celebration;
     winCrowdRef.current = winCrowd;
     dirtyHookRef.current = dirtyHook;
     dirtyDeliveryRef.current = dirtyDelivery;
     bgMusicRef.current = bgMusic;
+    uiPopRef.current = uiPop;
 
     return () => {
-      [drought, rain, cleanWell, cleanDelivery, celebration, winCrowd, dirtyHook, dirtyDelivery, bgMusic].forEach((audio) => {
+      [drought, rain, cleanWell, surfaceWater, cleanDelivery, celebration, winCrowd, dirtyHook, dirtyDelivery, bgMusic, uiPop].forEach((audio) => {
         audio.pause();
         audio.currentTime = 0;
       });
@@ -1194,6 +1219,7 @@ export function WaterGame() {
       dirtyHookRef.current = null;
       dirtyDeliveryRef.current = null;
       bgMusicRef.current = null;
+      uiPopRef.current = null;
     };
   }, []);
 
@@ -1208,6 +1234,13 @@ export function WaterGame() {
       window.removeEventListener("keydown", onFirstUserGesture);
     };
   }, [unlockAudio]);
+
+  const restartBackgroundMusic = useCallback(() => {
+    if (!bgMusicRef.current) return;
+    bgMusicRef.current.pause();
+    bgMusicRef.current.currentTime = 0;
+    safePlay(bgMusicRef.current);
+  }, [safePlay]);
 
   const handleNewDay = useCallback(() => {
     const s = stateRef.current;
@@ -1227,6 +1260,9 @@ export function WaterGame() {
       setWeekSummary(null);
       weekSummaryRef.current = null;
       setShopOpen(false);
+      difficultySelectedRef.current = false;
+      setDifficultySelected(false);
+      restartBackgroundMusic();
       return;
     }
 
@@ -1255,9 +1291,10 @@ export function WaterGame() {
       weekStartBadWaterRef.current = totalBadWaterCollectedRef.current;
     }
     setShopOpen(false);
-  }, []);
+  }, [restartBackgroundMusic]);
 
   const handleResetGame = useCallback(() => {
+    playOneShot(uiPopRef.current);
     stateRef.current = initState();
     setShopOpen(false);
     setWeekSummary(null);
@@ -1271,8 +1308,12 @@ export function WaterGame() {
     prevWeatherRef.current = "clear";
     prevGameOverRef.current = false;
     wasCollectingCleanWellRef.current = false;
+    wasCollectingSurfaceWaterRef.current = false;
     wasCollectingDirtyRef.current = false;
-  }, []);
+    difficultySelectedRef.current = false;
+    setDifficultySelected(false);
+    restartBackgroundMusic();
+  }, [playOneShot, restartBackgroundMusic]);
 
   const handleContinueAfterWeekSummary = useCallback(() => {
     setWeekSummary(null);
@@ -1280,13 +1321,14 @@ export function WaterGame() {
   }, []);
 
   const handleAddMillionTest = useCallback(() => {
+    playOneShot(uiPopRef.current);
     const s = stateRef.current;
     stateRef.current.money = s.money + WIN_MILESTONE_DOLLARS;
     stateRef.current.floatTexts = [
       ...s.floatTexts,
       { id: ++stateRef.current.lastFloatId, x: WORLD_W / 2, y: 92, text: "TEST +$1,000,000", color: CW.yellow, age: 0 },
     ];
-  }, []);
+  }, [playOneShot]);
 
   const handleCloseWinScreen = useCallback(() => {
     stateRef.current.won = false;
@@ -1379,7 +1421,7 @@ export function WaterGame() {
         stateRef.current.winElapsed += dt;
       }
 
-      if (!s.gameOver && !weekSummaryRef.current && !s.paused && !s.won) {
+      if (!s.gameOver && !weekSummaryRef.current && !s.paused && !s.won && difficultySelectedRef.current) {
         // Movement
         const keys = keysRef.current;
         let dx = 0, dy = 0;
@@ -1664,6 +1706,7 @@ export function WaterGame() {
           ? null
           : stateRef.current.sources.find(src => src.id === stateRef.current.collectingFrom) ?? null;
         const collectingCleanWell = filledCleanWellThisFrame || (!!activeSource && activeSource.type === "well" && !activeSource.contaminated);
+        const collectingSurfaceWater = !!activeSource && (activeSource.type === "river" || activeSource.type === "puddle");
         const collectingDirtySite = !!activeSource && activeSource.contaminated;
 
         if (collectingCleanWell) {
@@ -1679,6 +1722,19 @@ export function WaterGame() {
         }
         wasCollectingCleanWellRef.current = collectingCleanWell;
 
+        if (collectingSurfaceWater) {
+          if (!wasCollectingSurfaceWaterRef.current && surfaceWaterLoopRef.current) {
+            surfaceWaterLoopRef.current.currentTime = 0;
+          }
+          if (surfaceWaterLoopRef.current?.paused) {
+            safePlay(surfaceWaterLoopRef.current);
+          }
+        } else if (wasCollectingSurfaceWaterRef.current && surfaceWaterLoopRef.current) {
+          surfaceWaterLoopRef.current.pause();
+          surfaceWaterLoopRef.current.currentTime = 0;
+        }
+        wasCollectingSurfaceWaterRef.current = collectingSurfaceWater;
+
         if (collectingDirtySite && !wasCollectingDirtyRef.current) {
           if (dirtyHookRef.current) dirtyHookRef.current.currentTime = 0;
           safePlay(dirtyHookRef.current);
@@ -1690,6 +1746,10 @@ export function WaterGame() {
         if (cleanWellLoopRef.current && !cleanWellLoopRef.current.paused) {
           cleanWellLoopRef.current.pause();
           cleanWellLoopRef.current.currentTime = 0;
+        }
+        if (surfaceWaterLoopRef.current && !surfaceWaterLoopRef.current.paused) {
+          surfaceWaterLoopRef.current.pause();
+          surfaceWaterLoopRef.current.currentTime = 0;
         }
       }
 
@@ -1840,6 +1900,7 @@ export function WaterGame() {
           buildMode={uiState.buildMode} onToggleBuild={() => { stateRef.current.buildMode = !stateRef.current.buildMode; }}
           wellCost={WELL_COST} weather={uiState.weather} weatherIntensity={uiState.weatherIntensity}
           isMobile={isMobile}
+          difficulty={difficulty}
           healthDrainMultiplier={DIRTY_STATUS_HEALTH_MULTIPLIER}
           onAddMillionTest={handleAddMillionTest}
         />
@@ -2007,7 +2068,11 @@ export function WaterGame() {
             </div>
             <div style={{ position: "absolute", right: 14, bottom: 14, display: "flex", flexDirection: "column", gap: 8, zIndex: 18, pointerEvents: "auto" }}>
               <button
-                onClick={() => { if (stateRef.current.nearShop) setShopOpen(v => !v); }}
+                onClick={() => {
+                  if (!stateRef.current.nearShop) return;
+                  playOneShot(uiPopRef.current);
+                  setShopOpen(v => !v);
+                }}
                 disabled={!uiState.nearShop}
                 style={{
                   fontFamily: "'Press Start 2P', monospace",
@@ -2171,17 +2236,19 @@ export function WaterGame() {
                 HOW TO PLAY
               </div>
               <div style={{ fontFamily: "'VT323', monospace", fontSize: isMobile ? "16px" : "18px", color: CW.cream, lineHeight: 1.6, textAlign: "left", marginBottom: "16px" }}>
-                <p><strong style={{ color: CW.yellow }}>MILO'S MISSION:</strong> Help Milo carry clean water back to his village so families can survive, the community can grow, more funds can be raised, and one day a water treatment plant can bring lasting clean water to the entire region.</p>
-
-                <p>Billions of people still live without reliable access to safe, clean water. This game is a small window into how hard daily water collection can be. If the story moves you, please consider donating.</p>
+                <p><strong style={{ color: CW.yellow }}>MILO'S MISSION:</strong> Help Milo fill up his jerry can and carry clean water back to his village so families can survive, the community can grow, more funds can be raised, and one day a water treatment plant can bring lasting clean water to the entire region. Nearly a billion people still live without reliable access to safe, clean water. This game is a small window into how hard daily water collection can be. If the story moves you, please consider donating.</p>
 
                 <p><strong style={{ color: CW.yellow }}>GOAL:</strong> Keep the village healthy and growing by delivering clean water.</p>
                 
                 <p><strong style={{ color: CW.yellow }}>WATER SOURCES:</strong></p>
-                <p>🔵 <strong style={{ color: CW.blue }}>Blue Clean Wells</strong> - Pure water. Drain quickly in droughts, fill in rain.</p>
-                <p>🟤 <strong style={{ color: CW.orange }}>Brown Dirty Wells</strong> - Contaminated. Drain slowly in droughts, fill in rain.</p>
+                <p>🔵 <strong style={{ color: CW.blue }}>Blue Clean Wells</strong> - Pure water.</p>
+                <p>🟤 <strong style={{ color: CW.orange }}>Brown Dirty Wells</strong> - Contaminated.</p>
                 <p>🌊 <strong style={{ color: CW.blue }}>Rivers</strong> - Large flowing sources. Can be clean or dirty.</p>
                 <p>💧 <strong style={{ color: CW.blue }}>Ponds</strong> - Smaller still-water sources. Can be clean or dirty.</p>
+
+                <p><strong style={{ color: CW.yellow }}>WEATHER:</strong></p>
+                <p><strong>Droughts</strong> drain water sources faster, especially wells.</p>
+                <p><strong>Rain</strong> refills wells, rivers, and ponds over time.</p>
                 
                 <p><strong style={{ color: CW.yellow }}>DELIVERY:</strong></p>
                 <p><strong style={{ color: CW.blue }}>CLEAN WATER:</strong> More water delivered means more population growth and full health gain.</p>
@@ -2195,9 +2262,20 @@ export function WaterGame() {
                 <p><strong>Space</strong> - Place Well (in Build Mode)</p>
               </div>
               <button
+                onMouseEnter={() => setStartGameHovered(true)}
+                onMouseLeave={() => {
+                  setStartGameHovered(false);
+                  setStartGamePressed(false);
+                }}
+                onMouseDown={() => setStartGamePressed(true)}
+                onMouseUp={() => setStartGamePressed(false)}
+                onBlur={() => setStartGamePressed(false)}
                 onClick={() => {
+                  playOneShot(uiPopRef.current);
                   stateRef.current.showInstructions = false;
                   setShowInstructions(false);
+                  setStartGameHovered(false);
+                  setStartGamePressed(false);
                 }}
                 style={{
                   fontFamily: "'Press Start 2P', monospace",
@@ -2205,10 +2283,13 @@ export function WaterGame() {
                   padding: "10px 16px",
                   borderRadius: "4px",
                   border: `2px solid ${CW.blue}`,
-                  background: CW.navy,
-                  color: CW.blue,
+                  background: startGameHovered ? "rgba(119,168,187,0.18)" : CW.navy,
+                  color: startGameHovered ? CW.cream : CW.blue,
                   cursor: "pointer",
                   marginTop: "12px",
+                  transform: startGamePressed ? "translateY(2px) scale(0.99)" : startGameHovered ? "translateY(-1px)" : "translateY(0)",
+                  boxShadow: startGameHovered ? `0 0 12px ${CW.blue}44` : "0 3px 0 rgba(0,0,0,0.28)",
+                  transition: "transform 0.12s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease",
                 }}
               >
                 START GAME
@@ -2264,7 +2345,7 @@ export function WaterGame() {
             </div>
           </div>
         )}
-        {stateRef.current.day === 1 && !stateRef.current.paused && stateRef.current.timeOfDay < 0.1 && (
+        {stateRef.current.day === 1 && !stateRef.current.paused && stateRef.current.timeOfDay < 0.1 && !difficultySelected && (
           <div
             style={{
               position: "absolute",
@@ -2295,8 +2376,21 @@ export function WaterGame() {
                 {(['easy', 'normal', 'hard'] as Difficulty[]).map((diff) => (
                   <button
                     key={diff}
+                    onMouseEnter={() => setHoveredDifficulty(diff)}
+                    onMouseLeave={() => {
+                      setHoveredDifficulty((current) => (current === diff ? null : current));
+                      setPressedDifficulty((current) => (current === diff ? null : current));
+                    }}
+                    onMouseDown={() => setPressedDifficulty(diff)}
+                    onMouseUp={() => setPressedDifficulty((current) => (current === diff ? null : current))}
+                    onBlur={() => setPressedDifficulty((current) => (current === diff ? null : current))}
                     onClick={() => {
+                      playOneShot(uiPopRef.current);
                       setDifficulty(diff);
+                      setDifficultySelected(true);
+                      setHoveredDifficulty(null);
+                      setPressedDifficulty(null);
+                      difficultySelectedRef.current = true;
                       stateRef.current.difficulty = diff;
                     }}
                     style={{
@@ -2304,11 +2398,22 @@ export function WaterGame() {
                       fontSize: "10px",
                       padding: "12px 16px",
                       borderRadius: "4px",
-                      border: `2px solid ${difficulty === diff ? CW.yellow : CW.blue}`,
-                      background: difficulty === diff ? "rgba(255,201,7,0.2)" : CW.navy,
-                      color: difficulty === diff ? CW.yellow : CW.blue,
+                      border: `2px solid ${difficultySelected && difficulty === diff ? CW.yellow : CW.blue}`,
+                      background: difficultySelected && difficulty === diff
+                        ? "rgba(255,201,7,0.24)"
+                        : hoveredDifficulty === diff
+                          ? "rgba(119,168,187,0.18)"
+                          : CW.navy,
+                      color: difficultySelected && difficulty === diff ? CW.yellow : hoveredDifficulty === diff ? CW.cream : CW.blue,
                       cursor: "pointer",
                       textTransform: "uppercase",
+                      transform: pressedDifficulty === diff ? "translateY(2px) scale(0.99)" : hoveredDifficulty === diff ? "translateY(-1px)" : "translateY(0)",
+                      boxShadow: difficultySelected && difficulty === diff
+                        ? `0 0 14px ${CW.yellow}55`
+                        : hoveredDifficulty === diff
+                          ? `0 0 12px ${CW.blue}44`
+                          : "0 3px 0 rgba(0,0,0,0.28)",
+                      transition: "transform 0.12s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease",
                     }}
                   >
                     {diff === 'easy' && '⭐ EASY - 1.3x Funds, 0.6x Health Drain'}
@@ -2357,26 +2462,37 @@ export function WaterGame() {
               href="https://www.charitywater.org"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="charity: water"
               style={{
-                fontFamily: "'Press Start 2P', monospace",
-                fontSize: isMobile ? "8px" : "9px",
-                color: CW.blue,
+                display: "inline-flex",
+                alignItems: "center",
                 textDecoration: "none",
-                border: `1px solid ${CW.blue}`,
-                padding: "4px 8px",
-                borderRadius: "2px",
-                transition: "all 0.2s",
+                padding: isMobile ? "4px 6px" : "5px 8px",
+                borderRadius: "4px",
+                transition: "transform 0.2s ease, opacity 0.2s ease",
               }}
               onMouseEnter={(e) => {
-                (e.target as HTMLElement).style.background = CW.blue;
-                (e.target as HTMLElement).style.color = CW.black;
+                (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
+                (e.currentTarget as HTMLElement).style.opacity = "0.9";
               }}
               onMouseLeave={(e) => {
-                (e.target as HTMLElement).style.background = "transparent";
-                (e.target as HTMLElement).style.color = CW.blue;
+                (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+                (e.currentTarget as HTMLElement).style.opacity = "1";
               }}
             >
-              charity: water
+              <span style={{
+                fontFamily: "'Avenir Next', 'Helvetica Neue', Arial, sans-serif",
+                fontSize: isMobile ? "13px" : "15px",
+                fontWeight: 700,
+                letterSpacing: "-0.01em",
+                color: CW.cream,
+                lineHeight: 1,
+                textShadow: "0 1px 2px rgba(0,0,0,0.45)",
+              }}>
+                <span>charity</span>
+                <span style={{ color: "#FFC907" }}>:</span>
+                <span> water</span>
+              </span>
             </a>
             <span style={{ color: CW.navy, fontSize: "12px" }}>•</span>
             <a

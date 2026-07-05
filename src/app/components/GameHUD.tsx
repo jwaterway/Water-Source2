@@ -1,5 +1,5 @@
 import React from "react";
-import type { WeatherState } from "./WaterGame";
+import type { Difficulty, WeatherState } from "./WaterGame";
 
 const CW = {
   yellow: "#FFC907",
@@ -34,6 +34,7 @@ interface HUDProps {
   weather: WeatherState;
   weatherIntensity: number;
   isMobile: boolean;
+  difficulty: Difficulty;
   healthDrainMultiplier: number;
   onAddMillionTest: () => void;
 }
@@ -95,7 +96,7 @@ function WeatherBadge({ weather, intensity }: { weather: WeatherState; intensity
         boxShadow: isRain ? `0 0 10px rgba(119,168,187,${alpha * 0.5})` : `0 0 10px rgba(255,201,7,${alpha * 0.5})`,
       }}>
         <span style={{ fontSize: "14px" }}>{isRain ? "⛈" : "☀"}</span>
-        <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: isRain ? CW.blue : CW.yellow }}>
+        <span style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "7px", color: isRain ? CW.cream : CW.yellow }}>
           {isRain ? "RAIN — WELLS FILL" : "DROUGHT — WELLS DRY"}
         </span>
         <div style={{ marginLeft: "auto", width: "36px", height: "5px", background: CW.black, border: `1px solid ${CW.navy}`, overflow: "hidden" }}>
@@ -112,6 +113,7 @@ export function GameHUD({
   onNewDay, onResetGame, gameOver, nearShop, onOpenShop, buildMode, onToggleBuild, wellCost,
   weather, weatherIntensity,
   isMobile,
+  difficulty,
   healthDrainMultiplier,
   onAddMillionTest,
 }: HUDProps) {
@@ -193,6 +195,20 @@ export function GameHUD({
         <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: "9px", color: CW.gray }}>DAY</div>
         <div style={{ fontFamily: "'VT323', monospace", fontSize: "36px", color: CW.yellow, lineHeight: 1 }}>{day}</div>
         <div style={{ fontFamily: "'VT323', monospace", fontSize: "16px", color: CW.cream }}>{hour12}:00 {ampm}</div>
+        <div style={{ marginTop: "6px" }}>
+          <span style={{
+            display: "inline-block",
+            fontFamily: "'Press Start 2P', monospace",
+            fontSize: "7px",
+            color: difficulty === "easy" ? CW.navy : difficulty === "normal" ? CW.cream : CW.yellow,
+            border: `1px solid ${difficulty === "easy" ? CW.navy : difficulty === "normal" ? CW.gray : CW.yellow}`,
+            background: difficulty === "easy" ? "rgba(119,168,187,0.16)" : difficulty === "normal" ? "rgba(255,247,225,0.12)" : "rgba(255,201,7,0.16)",
+            borderRadius: "2px",
+            padding: "4px 6px",
+          }}>
+            {difficulty.toUpperCase()}
+          </span>
+        </div>
         <div style={{ height: "6px", background: CW.black, border: `1px solid ${CW.navy}`, width: "80px", margin: "4px auto 0", overflow: "hidden" }}>
           <div style={{
             width: `${timeOfDay * 100}%`, height: "100%",
